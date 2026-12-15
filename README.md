@@ -146,6 +146,12 @@ amayadori-mart/
 - 手机上如果觉得画面偏小，直接双指放大；想要回到最初构图，轻点两下。
 - GitHub Pages 在国内的访问速度有时不稳定；如果打不开，可以试镜像链接：`https://cdn.jsdelivr.net/gh/YYDS25273/amayadori-mart@main/index.html`（jsDelivr 对 `.html` 的渲染不保证，能下到源码文件但不一定当网页跑）。
 
+## 分享给朋友
+
+在线地址：**https://yyds25273.github.io/amayadori-mart/** —— 直接发到微信里，点开就能看。也可以保存下面这张二维码卡片让对方扫：
+
+<p align="center"><img src="screenshots/qr-share.png" width="260" alt="在线地址二维码"></p>
+
 ## 许可
 
 代码以 [MIT License](LICENSE) 开源；内联的 three.js 同为 MIT（© 2010–2025 Three.js Authors）。
