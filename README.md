@@ -124,7 +124,7 @@ amayadori-mart/
 ├─ template.html           # HTML 外壳：meta / 加载页 / 手势提示 / 暗角 / 内联占位符
 ├─ build.mjs               # esbuild 打包 + 内联 → index.html
 ├─ package.json            # npm scripts 与依赖（three, esbuild）
-├─ screenshots/            # 5 张 1600×1000 预览 + 手机竖屏 + og-cover.jpg（社交分享封面）
+├─ screenshots/            # 5 张 1600×1000 预览 + 手机竖屏 + og-cover.jpg（社交分享封面）+ qr-share.png（分享二维码）
 ├─ apple-touch-icon.png    # 添加到主屏幕的图标
 ├─ src/
 │  ├─ layout.js            # 全局坐标 / 尺寸 / 配色表（L、C）
