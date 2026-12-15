@@ -1,8 +1,8 @@
 {
   "name": "amayadori-mart",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "雨夜便利店街角 · あまやどりマート — 可拖拽、旋转、缩放的三渲二日式雨夜微缩场景（Three.js 单文件 HTML）",
+  "description": "雨夜便利店街角 · あまやどりマート — 可拖拽、旋转、缩放的写实风日式雨夜便利店微缩场景（Three.js · PBR · 实时反射 · 单文件 HTML）",
   "type": "module",
   "scripts": {
     "build": "node build.mjs --minify",

@@ -1,11 +1,18 @@
-// 雨夜便利店街角 —— 入口：渲染器 / 相机 / 轨道控制 / 灯光 / 构建与动画循环
+// 雨夜便利店街角 · 写实版（v2）—— 入口：渲染器 / 相机 / 轨道控制 / 灯光 / 后处理 / 构建与动画循环
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { L, C } from './layout.js';
+import { buildSky } from './sky.js';
 import { buildGround } from './ground.js';
 import { buildStore } from './store.js';
 import { buildInterior } from './interior.js';
 import { buildStreet } from './street.js';
+import { applyRealism } from './realism.js';
 import { buildFx } from './fx.js';
 
 const canvas = document.getElementById('scene');
@@ -22,8 +29,8 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
-    alpha: true,
+    antialias: false,
+    alpha: false,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: false,
   });
@@ -37,14 +44,15 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap()));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.34;
-renderer.setClearColor(0x000000, 0);
-renderer.shadowMap.enabled = false;
+renderer.toneMappingExposure = 1.33;
+renderer.setClearColor(0x060b15, 1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(C.fog, 0.0125);
+scene.fog = new THREE.FogExp2(0x0c1424, 0.0105);
 
-const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 120);
+const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 140);
 camera.position.set(10.6, 8.6, 12.6);
 
 const controls = new OrbitControls(camera, canvas);
@@ -70,7 +78,8 @@ let userMoved = false;
 function fitLen() {
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
   // 横屏 = 默认机位；竖屏按宽度取景后退，保证整个方形底座都在画面里
-  return HOME_LEN * Math.max(1, Math.min(3.4, 1.52 / aspect));
+  // 竖屏手机留白更少一点，让模型在窄屏里也有存在感（四角仍完整在画面内）
+  return HOME_LEN * Math.max(1, Math.min(3.4, (isMobile ? 1.36 : 1.52) / aspect));
 }
 function resetView() {
   controls.target.copy(HOME_TARGET);
@@ -108,21 +117,38 @@ canvas.addEventListener('pointerup', (e) => {
 });
 canvas.addEventListener('pointercancel', () => { tapStart = null; });
 
-// ---------------- 环境光 ----------------
-const hemi = new THREE.HemisphereLight(0x8aa2d8, 0x1b1c2b, 1.05);
+// ---------------- 环境光 / 主光 / 补光 ----------------
+// 夜空 + 城市光晕的 PMREM 环境：给 PBR 材质提供反射与柔和补光
+let skyRT = null;
+try {
+  skyRT = buildSky(renderer, scene, { envIntensity: 0.8, bgIntensity: 0.92 });
+} catch (err) { console.warn('sky env failed', err); }
+
+// 夜空漫射：偏冷，压低一点，让点光源/发光面更突出
+const hemi = new THREE.HemisphereLight(0x8aa2d8, 0x1b1c2b, 0.8);
 scene.add(hemi);
 
-// 冷色主光（高处、偏右前，让体积转折清楚）
-const key = new THREE.DirectionalLight(0xa9c4ff, 1.45);
+// 冷色月光主光（唯一的方向光，负责主要投影）
+const key = new THREE.DirectionalLight(0xa9c4ff, 1.55);
 key.position.set(7.5, 12, 9.5);
+key.target.position.set(-0.3, 0.5, -0.2);
 scene.add(key);
+scene.add(key.target);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -10.5; key.shadow.camera.right = 10.5;
+key.shadow.camera.top = 10.5; key.shadow.camera.bottom = -10.5;
+key.shadow.camera.near = 2; key.shadow.camera.far = 42;
+key.shadow.bias = -0.00045;
+key.shadow.normalBias = 0.035;
+key.shadow.radius = 2.2;
 
-// 左侧冷补光，避免暗部死黑
-const fill = new THREE.DirectionalLight(0x5a6fae, 0.62);
+// 左侧冷补光（来自城市天光）
+const fill = new THREE.DirectionalLight(0x5a6fae, 0.38);
 fill.position.set(-9, 6, 5);
 scene.add(fill);
 
-// 背侧一点冷光，勾出屋顶与后巷轮廓
+// 背侧冷光，勾出屋顶与后巷轮廓
 const rim = new THREE.DirectionalLight(0x6f8dd6, 0.42);
 rim.position.set(-4, 7, -10);
 scene.add(rim);
@@ -140,6 +166,8 @@ const ctx = {
   lights: { hemi, key, fill, rim },
   root: new THREE.Group(),
   time: 0,
+  isMobile,
+  skyRT,
 };
 scene.add(ctx.root);
 
@@ -147,7 +175,70 @@ buildGround(ctx);
 buildStore(ctx);
 buildInterior(ctx);
 buildStreet(ctx);
+applyRealism(ctx);
 buildFx(ctx);
+
+// ---------------- 写实光照：投影 + 环境遮蔽 + 泛光 ----------------
+// 让不透明实体都参与阴影；透明玻璃 / 发光面 / 贴花不投影
+ctx.root.traverse((o) => {
+  if (!o.isMesh && !o.isInstancedMesh) return;
+  const m = o.material;
+  if (!m || Array.isArray(m)) return;
+  if (m.transparent === true || m.blending === THREE.AdditiveBlending || m.isShaderMaterial) return;
+  if (m.isMeshBasicMaterial) return; // 灯箱面/贴纸：只受光，不投影
+  const isFlat = o.geometry && o.geometry.type === 'PlaneGeometry';
+  o.castShadow = !isFlat;
+  o.receiveShadow = true;
+});
+try {
+  ctx.root.traverse((o) => {
+    if (o.isMesh && o.material && o.material.isMeshStandardMaterial) {
+      if (o.geometry && o.geometry.type === 'PlaneGeometry') o.receiveShadow = true;
+    }
+  });
+} catch (e) { /* ignore */ }
+// 阴影是静态场景：只渲染一次
+key.shadow.autoUpdate = false;
+key.shadow.needsUpdate = true;
+
+let composer = null;
+let bloomPass = null;
+let gtaoPass = null;
+const qp = new URLSearchParams(location.search);
+// GTAO 很吃性能（约 -30% 帧率）：默认交互关闭，截图/静态模式（?still=）与 ?ao=1 时开启。
+const wantAO = !isMobile && (qp.has('still') || qp.has('ao'));
+const usePost = true;
+try {
+  const w = window.innerWidth, h = window.innerHeight;
+  const pr = renderer.getPixelRatio();
+  const rt = new THREE.WebGLRenderTarget(Math.floor(w * pr), Math.floor(h * pr), {
+    type: THREE.HalfFloatType,
+    samples: isMobile ? 0 : 4,
+  });
+  composer = new EffectComposer(renderer, rt);
+  composer.setPixelRatio(pr);
+  composer.setSize(w, h);
+  composer.addPass(new RenderPass(scene, camera));
+
+  if (wantAO) {
+    gtaoPass = new GTAOPass(scene, camera, w, h);
+    gtaoPass.output = GTAOPass.OUTPUT.Default;
+    gtaoPass.blendIntensity = 0.42;
+    gtaoPass.updateGtaoMaterial({
+      radius: 0.2, distanceExponent: 1.0, thickness: 1.2, scale: 1.0,
+      samples: 12, distanceFallOff: 1.0, screenSpaceRadius: false,
+    });
+    gtaoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, radiusExponent: 1, rings: 2, samples: 12 });
+    composer.addPass(gtaoPass);
+  }
+
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.22, 0.5, 0.95);
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+} catch (err) {
+  console.warn('postprocessing unavailable, fallback to direct render', err);
+  composer = null;
+}
 
 // ---------------- 交互约束：平移不飞出底座 ----------------
 function clampTarget() {
@@ -164,6 +255,11 @@ function onResize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  if (composer) {
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(w, h);
+  }
+  if (gtaoPass) gtaoPass.setSize(w, h);
   if (!userMoved) resetView();
 }
 window.addEventListener('resize', onResize);
@@ -186,7 +282,8 @@ function frame() {
   for (const update of ctx.updaters) update(time, dt);
   clampTarget();
   controls.update();
-  renderer.render(scene, camera);
+  if (composer) composer.render(dt);
+  else renderer.render(scene, camera);
   frameCount++;
   window.__frames = frameCount;
   if (frameCount === 3) {
@@ -208,6 +305,7 @@ function frame() {
       if (fps < 26 && renderer.getPixelRatio() > 1.01) {
         renderer.setPixelRatio(1);
         renderer.setSize(window.innerWidth, window.innerHeight, false);
+        if (composer) { composer.setPixelRatio(1); composer.setSize(window.innerWidth, window.innerHeight); }
       }
       qualityStage++;
       perfT0 = performance.now();
@@ -218,7 +316,7 @@ function frame() {
 frame();
 
 // 调试/截图辅助（不属于界面）
-window.__app = { scene, camera, renderer, controls, ctx, THREE };
+window.__app = { scene, camera, renderer, controls, ctx, THREE, composer, bloomPass, gtaoPass };
 const params = new URLSearchParams(location.search);
 if (params.has('still')) window.__freezeTime = parseFloat(params.get('still')) || 0;
 if (params.has('cam')) {

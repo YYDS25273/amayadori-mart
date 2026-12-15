@@ -447,8 +447,8 @@ export function buildStore(ctx) {
   addBox(g, 5.04, 0.016, 0.1, toon(0xe8c98a, { emissive: 0x4a381a, emissiveIntensity: 0.35 }), -0.3, 3.786, 0.40, { outline: false });
 
   // ---------- 橱窗 ----------
-  const glassMat = new THREE.MeshBasicMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.10, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-  const sheenMat = new THREE.MeshBasicMaterial({ map: glassSheenTexture(), transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xa9c9da, roughness: 0.045, metalness: 0.0, transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2.4, clearcoat: 1.0, clearcoatRoughness: 0.03, specularIntensity: 1.0 });
+  const sheenMat = new THREE.MeshBasicMaterial({ map: glassSheenTexture(), transparent: true, opacity: 0.62, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
   const gw = L.glass.x1 - L.glass.x0, gh = L.glass.y1 - L.glass.y0;
   const gcx = (L.glass.x0 + L.glass.x1) / 2, gcy = (L.glass.y0 + L.glass.y1) / 2;
   addPlane(g, gw, gh, glassMat, gcx, gcy, 0.362, { renderOrder: 4 });
@@ -555,6 +555,7 @@ export function buildStore(ctx) {
   }
   // 雨棚下暖光灯带
   const stripMat = basic(0xfff0cc);
+  stripMat.color.multiplyScalar(2.2);
   addBox(g, 4.55, 0.032, 0.07, stripMat, -0.35, 2.452, 1.28, { outline: false });
   addGlow(g, -1.5, 2.38, 1.25, 2.4, 0xffcf94, 0.26, { aspect: 0.42 });
   addGlow(g, 0.25, 2.38, 1.25, 2.6, 0xffcf94, 0.3, { aspect: 0.42 });
@@ -575,9 +576,9 @@ export function buildStore(ctx) {
   addBox(g, 0.028, 0.86, 0.03, trimMat, -2.82, 3.13, 0.598, { outline: false });
   addBox(g, 0.028, 0.86, 0.03, trimMat, 2.22, 3.13, 0.598, { outline: false });
   // 招牌发光（克隆独立材质，参与闪烁，避免影响共享缓存里的其他 glow）
-  const baseGlow1 = addGlow(g, -1.5, 3.13, 0.76, 3.8, 0x9ff6e8, 0.20, { aspect: 0.5 });
-  const baseGlow2 = addGlow(g, 1.35, 3.13, 0.76, 3.4, 0xbff8ee, 0.16, { aspect: 0.5 });
-  const baseGlow3 = addGlow(g, -0.2, 3.13, 0.74, 4.4, 0xffe3b6, 0.13, { aspect: 0.46 });
+  const baseGlow1 = addGlow(g, -1.5, 3.13, 0.76, 3.8, 0x9ff6e8, 0.10, { aspect: 0.5 });
+  const baseGlow2 = addGlow(g, 1.35, 3.13, 0.76, 3.4, 0xbff8ee, 0.085, { aspect: 0.5 });
+  const baseGlow3 = addGlow(g, -0.2, 3.13, 0.74, 4.4, 0xffe3b6, 0.07, { aspect: 0.46 });
   const signGlowList = [baseGlow1, baseGlow2, baseGlow3].map((s) => {
     const m = s.material.clone(); m.opacity = s.material.opacity; s.material = m;
     return { s, base: m.opacity };
@@ -599,8 +600,8 @@ export function buildStore(ctx) {
   // 支架
   addCylBetween(g, [2.2, 3.3, -0.94], [2.36, 3.3, -0.94], 0.02, metalDark, { seg: 8 });
   addCylBetween(g, [2.2, 2.16, -0.94], [2.36, 2.16, -0.94], 0.02, metalDark, { seg: 8 });
-  const rsGlow1 = addGlow(g, 2.48, 2.8, -1.02, 2.3, 0x8ff2e4, 0.28, { aspect: 1.25 });
-  const rsGlow2 = addGlow(g, 2.44, 2.5, -1.02, 1.5, 0xffd9a0, 0.18, { aspect: 1.2 });
+  const rsGlow1 = addGlow(g, 2.48, 2.8, -1.02, 2.3, 0x8ff2e4, 0.14, { aspect: 1.25 });
+  const rsGlow2 = addGlow(g, 2.44, 2.5, -1.02, 1.5, 0xffd9a0, 0.09, { aspect: 1.2 });
   const rsGlowList = [rsGlow1, rsGlow2].map((s) => {
     const m = s.material.clone(); m.opacity = s.material.opacity; s.material = m;
     return { s, base: m.opacity };
@@ -680,7 +681,7 @@ export function buildStore(ctx) {
   g.add(doorSpill);
 
   // ---------------- 动画：自动门 + 招牌闪烁 ----------------
-  const doorOpenPool = addLightPool(g, 1.54, 0.133, 0.95, 2.0, 2.0, 0xffcf96, 0.12);
+  const doorOpenPool = addLightPool(g, 1.54, 0.133, 0.95, 2.0, 2.0, 0xffcf96, 0.06);
 
   ctx.updaters.push((t) => {
     // 自动门：约 13.5s 一个循环，0-7.8s 关闭，开 1s，停 2.2s，关 1.2s
@@ -695,7 +696,7 @@ export function buildStore(ctx) {
     rightPanel.position.x = 1.715 + 0.40 * open;
     ledMat.color.setHex(open > 0.05 ? 0x6ff2a8 : 0xff5a4a);
     ledGlowMat.color.setHex(open > 0.05 ? 0x6ff2a8 : 0xff7a66);
-    doorOpenPool.material.opacity = 0.12 + 0.28 * open;
+    doorOpenPool.material.opacity = 0.06 + 0.18 * open;
 
     // 大招牌轻微闪烁 + 呼吸
     const ph = t % 11.7;

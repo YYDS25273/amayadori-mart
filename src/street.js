@@ -736,7 +736,9 @@ function buildNeighbor(ctx, root) {
     // 灯箱体
     addBox(g, sw + 0.05, sh + 0.05, 0.085, toon(0x1c1327), sx, sy, sz, { outline: { color: 0x08060c, threshold: 34 } });
     const faceMat = basic(0xffffff, { map: neonSignTex() });
+    faceMat.color.multiplyScalar(2.1);
     const faceMat2 = basic(0xe8d8e4, { map: neonSignTex() });
+    faceMat2.color.multiplyScalar(1.7);
     addPlane(g, sw, sh, faceMat, sx, sy, sz + 0.045, { renderOrder: 2 });
     addPlane(g, sw, sh, faceMat2, sx, sy, sz - 0.045, { ry: PI, renderOrder: 2 });
     // 灯箱上下的吊环/小铁件
@@ -1714,7 +1716,9 @@ function buildPolesAndWires(ctx, parent) {
   // 路灯弯臂 + 灯头（灯头对齐 fx 光锥/光斑：(2.45, 4.92, 3.72)）
   addTube(g, [[0, 4.40, 0], [0.02, 4.62, 0.02], [-0.12, 4.76, 0.12], [-0.44, 4.86, 0.34], [-0.72, 4.86, 0.49], [-0.87, 4.80, 0.56]], 0.044, toon(0x4d5762), { seg: 28, radial: 6 });
   addBox(g, 0.36, 0.085, 0.22, toon(0x3b444f), -0.87, 4.80, 0.56, { ry: -2.57, outline: { color: 0x0c1015, threshold: 30 } });
-  addSphere(g, 0.058, basic(0xfff5e0), -0.87, 4.752, 0.56, { seg: 12, seg2: 8 });
+  const lampBulb = addSphere(g, 0.058, basic(0xfff5e0), -0.875, 4.752, 0.555, { seg: 12, seg2: 8 });
+  lampBulb.material.color.multiplyScalar(4.2);
+  addSphere(g, 0.085, basic(0xdfe9ff), -0.875, 4.765, 0.555, { seg: 10, seg2: 6 }).material.color.multiplyScalar(1.3);
   makeGlow(g, -0.87, 4.82, 0.56, 1.5, 0xd8e6ff, 0.42);
   const lampLight = new THREE.PointLight(0xd4e3ff, 8.0, 11, 2);
   lampLight.position.set(-0.87, 4.70, 0.56);
@@ -1798,7 +1802,7 @@ function buildTrafficSignal(ctx, parent) {
     addCyl(g, 0.078, 0.035, mats[i], hx + lxs[i], hy, 0.086, { rx: PI / 2, seg: 16 });
     glows.push(makeGlow(g, hx + lxs[i], hy, 0.19, 0.85, on[i], 0));
   }
-  const onCols = on.map((c) => new THREE.Color(c));
+  const onCols = on.map((c) => new THREE.Color(c).multiplyScalar(2.8));
   const offCols = off.map((c) => new THREE.Color(c));
   ctx.updaters.push((t) => {
     const tc = t % 14;

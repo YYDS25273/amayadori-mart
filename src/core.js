@@ -41,11 +41,14 @@ export const GRAD_DARK = makeGradient([0.34, 0.58, 0.86, 1.0]);
 const outlineMat = new THREE.LineBasicMaterial({ color: C.outline, transparent: true, opacity: 0.92 });
 const outlineMatSoft = new THREE.LineBasicMaterial({ color: 0x1c2233, transparent: true, opacity: 0.62 });
 
+// v2 写实版：toon() 保留调用名，但返回 PBR 标准材质（颜色/贴图/自发光参数不变）。
+// 材质按「看起来像什么」给不同的粗糙度/金属度：默认 0.78 粗糙，可用 opts.roughness / metalness 覆盖。
 export function toon(color, opts = {}) {
-  const m = new THREE.MeshToonMaterial({
+  const m = new THREE.MeshStandardMaterial({
     color,
-    gradientMap: opts.gradient || GRAD_SOFT,
     map: opts.map || null,
+    roughness: opts.roughness !== undefined ? opts.roughness : 0.78,
+    metalness: opts.metalness !== undefined ? opts.metalness : 0.0,
     emissive: opts.emissive !== undefined ? opts.emissive : 0x000000,
     emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 1,
     emissiveMap: opts.emissiveMap || null,
@@ -54,6 +57,7 @@ export function toon(color, opts = {}) {
     side: opts.side !== undefined ? opts.side : THREE.FrontSide,
     depthWrite: opts.depthWrite !== undefined ? opts.depthWrite : true,
     alphaTest: opts.alphaTest || 0,
+    envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.6,
   });
   return m;
 }
@@ -74,6 +78,7 @@ export function basic(color, opts = {}) {
 
 // ---------- 描边 ----------
 export function addOutline(mesh, opts = {}) {
+  if (true) return null; // v2 写实版：不要卡通描边线
   const geo = mesh.geometry;
   const edges = new THREE.EdgesGeometry(geo, opts.threshold !== undefined ? opts.threshold : 32);
   if (!edges.attributes.position || edges.attributes.position.count === 0) return null;

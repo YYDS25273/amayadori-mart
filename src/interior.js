@@ -1827,10 +1827,10 @@ export function buildInterior(ctx) {
 
   // ===================== 14. 室内灯光 =====================
   const lightDefs = [
-    { name: 'drinkCool', c: 0xe4f1ff, i: 4.2, d: 8, x: -1.72, y: 2.12, z: -1.95 },
-    { name: 'mainWarm', c: 0xffd2a0, i: 6.4, d: 9, x: 0.30, y: 2.42, z: -1.20 },
-    { name: 'counterWarm', c: 0xffcf9a, i: 4.6, d: 8, x: 1.50, y: 2.25, z: -0.85 },
-    { name: 'frontWarm', c: 0xffd6a8, i: 2.8, d: 7, x: -1.95, y: 2.25, z: -0.50 },
+    { name: 'drinkCool', c: 0xe4f1ff, i: 3.6, d: 8, x: -1.72, y: 2.12, z: -1.95 },
+    { name: 'mainWarm', c: 0xffd2a0, i: 5.4, d: 9, x: 0.30, y: 2.42, z: -1.20 },
+    { name: 'counterWarm', c: 0xffcf9a, i: 3.9, d: 8, x: 1.50, y: 2.25, z: -0.85 },
+    { name: 'frontWarm', c: 0xffd6a8, i: 2.4, d: 7, x: -1.95, y: 2.25, z: -0.50 },
   ];
   const lights = [];
   for (const ld of lightDefs) {
