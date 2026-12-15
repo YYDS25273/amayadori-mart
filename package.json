@@ -1,0 +1,20 @@
+{
+  "name": "amayadori-mart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "雨夜便利店街角 · あまやどりマート — 可拖拽、旋转、缩放的三渲二日式雨夜微缩场景（Three.js 单文件 HTML）",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs --minify",
+    "build:dev": "node build.mjs",
+    "serve": "node -e \"const http=require('node:http'),fs=require('node:fs');http.createServer((q,s)=>{s.setHeader('content-type','text/html; charset=utf-8');fs.createReadStream('index.html').pipe(s)}).listen(8080,()=>console.log('http://localhost:8080'))\""
+  },
+  "dependencies": {
+    "esbuild": "^0.25.0",
+    "three": "^0.187.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
