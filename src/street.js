@@ -2,6 +2,8 @@
 // 只负责 store.js 与 ground.js 之外的街角道具与邻楼；不建便利店本体、雨棚、招牌、门窗，也不建路面标线。
 import * as THREE from 'three';
 import { L, C } from './layout.js';
+import { buildCatRoom } from './catroom.js';
+import { buildVending3D } from './vending3d.js';
 import {
   toon, basic, addBox, addCyl, addSphere, addPlane, addMesh, addOutline, addTube, addCylBetween,
   addGlow, addLightPool, addBlobShadow, addWire, canvasTex, roundRect, drawText, JP, EN, JP_BRUSH,
@@ -595,7 +597,16 @@ function buildNeighbor(ctx, root) {
   const woodMat = toon(cWood);
 
   // --- 主体（暗色体块 + 四面贴图）
-  addBox(g, W, H, D, toon(0x3a3342), cx, N.base + H / 2, cz, { outline: { color: 0x0d1018, threshold: 36 } });
+  // v3：不再用整块实心盒——在 2F 正面挖出猫房空腔（x -5.86..-4.58, y 3.02..4.14, z -1.70..-0.40），
+  //     用 5 块墙板围出房间（左/右/上/下/后），正面窗洞由 alpha 镂空的 2F 墙贴图开出。
+  {
+    const blockMat = toon(0x3a3342);
+    addBox(g, W, 2.96, D, blockMat, cx, N.base + 1.48, cz);            // 0.06..3.02 1F 主体
+    addBox(g, W, 0.73, D, blockMat, cx, 4.505, cz);                    // 4.14..4.87 上部
+    addBox(g, 0.14, 1.12, D, blockMat, -5.93, 3.58, cz);               // 左墙板 -6.0..-5.86
+    addBox(g, 0.18, 1.12, D, blockMat, -4.49, 3.58, cz);               // 右墙板 -4.58..-4.40
+    addBox(g, 1.28, 1.12, 3.50, blockMat, -5.22, 3.58, -3.45);         // 后部 3.02..4.14, z -5.2..-1.70
+  }
   // 2F 灰紫泥墙贴图
   const plasterA = plasterTex(0x79697f, 11, 512, 512);
   const plasterB = plasterTex(0x6f6176, 23, 512, 512);
@@ -604,7 +615,16 @@ function buildNeighbor(ctx, root) {
   /** 面片：front 朝 +Z；side 朝 +X；back 朝 -Z；left 朝 -X */
   const facePlane = (w, h, tex, x, y, z, ry) => addPlane(g, w, h, toon(0xffffff, { map: tex }), x, y, z, { ry });
   // 正面（+Z, z = -0.4）
-  facePlane(W, 2.2, plasterA, cx, N.base + H - 1.1, N.z1 + 0.004, 0);       // 2F y 2.67..4.87
+  // 2F：alpha 镂空出窗洞（窗框内 x -5.72..-4.74, y 3.11..4.01），后面就是 3D 猫房
+  {
+    const holeA = canvasTex(512, 512, (gg, w2, h2) => {
+      gg.fillStyle = '#ffffff'; gg.fillRect(0, 0, w2, h2);
+      gg.fillStyle = '#000000'; gg.fillRect(96, 206, 301, 198);
+    });
+    const fwMat = toon(0xffffff, { map: plasterA });
+    fwMat.alphaMap = holeA; fwMat.alphaTest = 0.5;
+    addPlane(g, W, 2.2, fwMat, cx, N.base + H - 1.1, N.z1 + 0.004, 0);       // 2F y 2.67..4.87（窗洞处镂空）
+  }
   facePlane(W, 2.48, tileA, cx, 0.06 + 1.24, N.z1 + 0.004, 0);             // 1F y .06..2.54
   // 右侧（+X, x = -4.4）小巷侧
   facePlane(D, 2.2, plasterB, N.x1 + 0.004, N.base + H - 1.1, cz, PI / 2);
@@ -679,21 +699,11 @@ function buildNeighbor(ctx, root) {
     for (const sx of [wx - ww / 2 - 0.04, wx + ww / 2 + 0.04]) addBox(g, 0.075, wh + 0.1, 0.11, toon(0x4a3a32), sx, wy, N.z1 + 0.04, { outline: false });
     // 窗台
     addBox(g, ww + 0.26, 0.055, 0.2, toon(0x8b8296), wx, wy - wh / 2 - 0.09, N.z1 + 0.1, { outline: { color: 0x1b1a24, threshold: 38 } });
-    // 玻璃暖光
-    addPlane(g, ww, wh, basic(0xffffff, { map: window2FTex() }), wx, wy, N.z1 + 0.05, { renderOrder: 1 });
+    // v3：窗内是真实 3D 猫房（地板 / 墙 / 家具 / 吊灯 / 3D 猫在房间里走动）+ 真玻璃
+    buildCatRoom(ctx, g);
     // 窗棂
-    addBox(g, 0.035, wh, 0.04, toon(0x4a3a32), wx, wy, N.z1 + 0.075, { outline: false });
-    addBox(g, ww, 0.035, 0.04, toon(0x4a3a32), wx, wy + wh * 0.1, N.z1 + 0.075, { outline: false });
-    // 玻璃反光斜条
-    const sheen = canvasTex(128, 256, (gg, w2, h2) => {
-      gg.clearRect(0, 0, w2, h2);
-      gg.fillStyle = 'rgba(255,255,255,0.18)';
-      gg.beginPath(); gg.moveTo(24, 0); gg.lineTo(70, 0); gg.lineTo(10, 256); gg.lineTo(-36, 256); gg.closePath(); gg.fill();
-    });
-    addPlane(g, ww, wh, basic(0xffffff, { map: sheen, transparent: true, depthWrite: false }), wx, wy, N.z1 + 0.08, { renderOrder: 2 });
-    // 暖光晕
-    addGlow(g, wx, wy + 0.02, N.z1 + 0.2, 2.2, 0xffbf6e, 0.34, { aspect: 0.9 });
-    addGlow(g, wx, wy + 0.06, N.z1 + 0.16, 1.0, 0xffe2a8, 0.3, { aspect: 0.9 });
+    addBox(g, 0.024, wh, 0.04, toon(0x4a3a32), wx + 0.09, wy, N.z1 + 0.075, { outline: false });
+    addBox(g, ww, 0.024, 0.04, toon(0x4a3a32), wx, wy + wh * 0.1, N.z1 + 0.075, { outline: false });
     // 小铁艺花架栏杆
     const railMat = toon(0x2a2c35);
     for (const sx of [wx - 0.5, wx - 0.25, wx, wx + 0.25, wx + 0.5]) addBox(g, 0.022, 0.26, 0.022, railMat, sx, wy - wh / 2 - 0.04 + 0.13, N.z1 + 0.2, { outline: false });
@@ -701,7 +711,7 @@ function buildNeighbor(ctx, root) {
     addBox(g, ww + 0.08, 0.024, 0.028, railMat, wx, wy - wh / 2 + 0.09, N.z1 + 0.2, { outline: false });
     // 花盆
     const potMat = toon(0x9a5b40), leafMat = toon(0x3f7a55), leafMat2 = toon(0x55986a), bloomMat = toon(0xf09aa8);
-    for (const [px, s] of [[wx - 0.36, 0.9], [wx + 0.37, 1.0]]) {
+    for (const [px, s] of [[wx - 0.42, 0.9], [wx + 0.49, 0.98]]) {
       addCyl(g, 0.075 * s, 0.13 * s, potMat, px, wy - wh / 2 + 0.02, N.z1 + 0.21, { rTop: 0.095 * s, seg: 10 });
       addSphere(g, 0.1 * s, leafMat, px, wy - wh / 2 + 0.16, N.z1 + 0.21, { seg: 8, seg2: 6, scale: [1, 0.8, 0.9] });
       addSphere(g, 0.075 * s, leafMat2, px + 0.07 * s, wy - wh / 2 + 0.2, N.z1 + 0.2, { seg: 8, seg2: 6 });
@@ -1940,7 +1950,7 @@ export function buildStreet(ctx) {
   ctx.refs.street = g;
 
   const neighbor = buildNeighbor(ctx, g);
-  buildVending(g);
+  buildVending3D(ctx, g);
   buildRecycleBins(g);
   buildCuteBin(g);
   buildUmbrellaStand(g);

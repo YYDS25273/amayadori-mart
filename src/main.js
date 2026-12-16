@@ -64,7 +64,7 @@ controls.zoomSpeed = 0.85;
 controls.panSpeed = 0.62;
 controls.screenSpacePanning = false;
 controls.zoomToCursor = !isMobile;
-controls.minDistance = 5.2;
+controls.minDistance = 2.4; // v3：可以一直拉近，看清 2F 猫窗里的 3D 猫与 3D 贩卖机商品
 controls.maxDistance = 80;
 controls.minPolarAngle = 0.18;
 controls.maxPolarAngle = Math.PI * 0.487;
@@ -243,9 +243,10 @@ try {
 // ---------------- 交互约束：平移不飞出底座 ----------------
 function clampTarget() {
   const t = controls.target;
-  t.x = Math.max(-3.6, Math.min(3.6, t.x));
-  t.z = Math.max(-3.6, Math.min(3.6, t.z));
-  t.y = Math.max(0.25, Math.min(3.2, t.y));
+  // 允许把观察中心移到邻楼 2F 猫窗 / 屋顶等细节上（仍然不会飞出底座太远）
+  t.x = Math.max(-5.8, Math.min(5.8, t.x));
+  t.z = Math.max(-5.8, Math.min(5.8, t.z));
+  t.y = Math.max(0.25, Math.min(4.5, t.y));
 }
 
 // ---------------- 尺寸变化 ----------------
@@ -323,6 +324,15 @@ if (params.has('cam')) {
   const p = params.get('cam').split(',').map(Number);
   if (p.length === 3) {
     camera.position.set(p[0], p[1], p[2]);
+    userMoved = true;
+    controls.update();
+  }
+}
+if (params.has('target')) {
+  // 可选：指定观察中心（配合 ?cam= 拍特写，例如猫窗 / 3D 贩卖机）；双击仍可复位
+  const tg = params.get('target').split(',').map(Number);
+  if (tg.length === 3) {
+    controls.target.set(tg[0], tg[1], tg[2]);
     userMoved = true;
     controls.update();
   }

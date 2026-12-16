@@ -1,8 +1,24 @@
 {
   "name": "amayadori-mart",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "雨夜便利店街角 · あまやどりマート — 可拖拽、旋转、缩放的写实风日式雨夜便利店微缩场景（Three.js · PBR · 实时反射 · 单文件 HTML）",
+  "description": "雨夜便利店街角 · あまやどりマート —— 可拖拽、旋转、缩放的写实风日式雨夜便利店微缩场景（Three.js · PBR · 平面反射 · 3D 猫房 · 3D 贩卖机 · 单文件 HTML）",
+  "homepage": "https://yyds25273.github.io/amayadori-mart/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YYDS25273/amayadori-mart.git"
+  },
+  "keywords": [
+    "threejs",
+    "webgl",
+    "3d",
+    "diorama",
+    "rain",
+    "pbr",
+    "procedural",
+    "japanese",
+    "convenience-store"
+  ],
   "type": "module",
   "scripts": {
     "build": "node build.mjs --minify",

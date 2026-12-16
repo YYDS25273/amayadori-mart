@@ -30,6 +30,8 @@ export function applyRealism(ctx) {
     const m = o.material;
     if (Array.isArray(m) || m.isInstancedMeshMaterial) return;
     if (!m.isMeshStandardMaterial) return;
+    // v3：模块自带 PBR 参数（如 3D 贩卖机 / 3D 猫等）的材质标记 userData.fixed，跳过自动分配
+    if (m.userData && m.userData.fixed) return;
     // 玻璃 / 半透明介质：保留自己的物理参数，只调环境反射
     if (m.isMeshPhysicalMaterial || (m.transparent && m.opacity < 0.6)) {
       m.envMapIntensity = 2.4;
